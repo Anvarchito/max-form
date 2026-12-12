@@ -1,0 +1,318 @@
+{
+ "version": 1,
+ "categories": [
+  {
+   "key": "restaurant",
+   "emoji": "🍽",
+   "label": "Рестораны",
+   "next": "Диспетчер забронирует столик и подтвердит бронь здесь. За час до визита напомню.",
+   "fields": [
+    {
+     "key": "venue",
+     "label": "Заведение",
+     "question": "В какое заведение?",
+     "required": true,
+     "options": [
+      "На ваше усмотрение"
+     ],
+     "type": "text"
+    },
+    {
+     "key": "date",
+     "label": "Дата",
+     "question": "На какую дату?",
+     "required": true,
+     "options": [
+      "Сегодня",
+      "Завтра"
+     ],
+     "type": "date"
+    },
+    {
+     "key": "time",
+     "label": "Время",
+     "question": "К какому времени?",
+     "required": true,
+     "options": [
+      "18:00",
+      "19:00",
+      "20:00"
+     ],
+     "type": "time"
+    },
+    {
+     "key": "guests",
+     "label": "Гостей",
+     "question": "Сколько будет гостей?",
+     "required": true,
+     "options": [
+      "2",
+      "4",
+      "6"
+     ],
+     "type": "text"
+    },
+    {
+     "key": "zone",
+     "label": "Зона зала",
+     "question": "Какую зону зала предпочитаете?",
+     "required": false,
+     "options": [
+      "У окна",
+      "Веранда",
+      "VIP-кабинка",
+      "Неважно"
+     ],
+     "type": "text"
+    },
+    {
+     "key": "wishes",
+     "label": "Пожелания",
+     "question": "Есть пожелания?",
+     "required": false,
+     "options": [],
+     "type": "textarea"
+    }
+   ]
+  },
+  {
+   "key": "repair",
+   "emoji": "🔧",
+   "label": "Ремонт",
+   "next": "Подберём мастера или бригаду, смету пришлю сюда. Можно приложить фото помещения.",
+   "fields": [
+    {
+     "key": "repair_type",
+     "label": "Тип ремонта",
+     "question": "Какой ремонт нужен?",
+     "required": true,
+     "options": [
+      "Косметический",
+      "Под ключ",
+      "Отдельные работы"
+     ],
+     "type": "text"
+    },
+    {
+     "key": "description",
+     "label": "Что сделать",
+     "question": "Что именно нужно сделать?",
+     "required": false,
+     "options": [],
+     "type": "textarea"
+    },
+    {
+     "key": "address",
+     "label": "Адрес",
+     "question": "Подскажите адрес.",
+     "required": true,
+     "options": [],
+     "type": "text"
+    },
+    {
+     "key": "deadline",
+     "label": "Сроки",
+     "question": "Какие сроки?",
+     "required": true,
+     "options": [
+      "Как можно скорее",
+      "В течение недели",
+      "В течение месяца"
+     ],
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "key": "special_equipment",
+   "emoji": "🏗",
+   "label": "Спецтехника",
+   "next": "Диспетчер подтвердит машину и точную стоимость.",
+   "fields": [
+    {
+     "key": "equipment",
+     "label": "Техника",
+     "question": "Какая техника нужна?",
+     "required": true,
+     "options": [
+      "Манипулятор",
+      "Самосвал",
+      "Экскаватор"
+     ],
+     "type": "text"
+    },
+    {
+     "key": "task",
+     "label": "Что сделать",
+     "question": "Что нужно сделать? Например, перевезти блоки 3 т или выкопать котлован.",
+     "required": true,
+     "options": [],
+     "type": "textarea"
+    },
+    {
+     "key": "address",
+     "label": "Адрес",
+     "question": "Подскажите адрес.",
+     "required": true,
+     "options": [],
+     "type": "text"
+    },
+    {
+     "key": "when",
+     "label": "К какому времени",
+     "question": "К какому времени подать технику?",
+     "required": true,
+     "options": [
+      "Как можно скорее",
+      "Сегодня",
+      "Завтра утром"
+     ],
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "key": "medical",
+   "emoji": "🩺",
+   "label": "Запись к врачу",
+   "next": "Диспетчер подберёт клинику и время и сообщит здесь. За час до приёма напомню.",
+   "fields": [
+    {
+     "key": "specialty",
+     "label": "Специальность",
+     "question": "К какому врачу записать?",
+     "required": true,
+     "options": [
+      "Терапевт",
+      "Педиатр",
+      "Стоматолог"
+     ],
+     "type": "text"
+    },
+    {
+     "key": "patient",
+     "label": "Для кого",
+     "question": "Для кого запись: для взрослого или для ребёнка?",
+     "required": true,
+     "options": [
+      "Взрослый",
+      "Ребёнок"
+     ],
+     "type": "text"
+    },
+    {
+     "key": "when",
+     "label": "Удобное время",
+     "question": "Когда удобно прийти?",
+     "required": true,
+     "options": [
+      "Как можно скорее",
+      "Завтра",
+      "На этой неделе"
+     ],
+     "type": "text"
+    },
+    {
+     "key": "district",
+     "label": "Район",
+     "question": "В каком районе удобнее?",
+     "required": true,
+     "options": [],
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "key": "real_estate",
+   "emoji": "🏠",
+   "label": "Недвижимость",
+   "next": "Подберём варианты, документы по выбранному объекту проверит юрист.",
+   "fields": [
+    {
+     "key": "deal",
+     "label": "Сделка",
+     "question": "Покупка или аренда?",
+     "required": true,
+     "options": [
+      "Покупка",
+      "Аренда"
+     ],
+     "type": "text"
+    },
+    {
+     "key": "rooms",
+     "label": "Комнат",
+     "question": "Сколько комнат?",
+     "required": true,
+     "options": [
+      "1",
+      "2",
+      "3",
+      "4+"
+     ],
+     "type": "text"
+    },
+    {
+     "key": "district",
+     "label": "Район",
+     "question": "Какой район интересует?",
+     "required": true,
+     "options": [],
+     "type": "text"
+    },
+    {
+     "key": "budget",
+     "label": "Бюджет",
+     "question": "Какой бюджет?",
+     "required": true,
+     "options": [],
+     "type": "text"
+    },
+    {
+     "key": "wishes",
+     "label": "Пожелания",
+     "question": "Есть пожелания? Например, вид на море.",
+     "required": false,
+     "options": [],
+     "type": "textarea"
+    }
+   ]
+  },
+  {
+   "key": "other",
+   "emoji": "✨",
+   "label": "Другое",
+   "next": "Диспетчер возьмёт задачу в работу и свяжется с вами.",
+   "fields": [
+    {
+     "key": "description",
+     "label": "Задача",
+     "question": "Опишите задачу.",
+     "required": true,
+     "options": [],
+     "type": "textarea"
+    },
+    {
+     "key": "address",
+     "label": "Адрес",
+     "question": "Подскажите адрес.",
+     "required": false,
+     "options": [],
+     "type": "text"
+    },
+    {
+     "key": "when",
+     "label": "Когда",
+     "question": "Когда нужно?",
+     "required": false,
+     "options": [
+      "Как можно скорее",
+      "Сегодня",
+      "Завтра"
+     ],
+     "type": "text"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>MAX — заявка</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: var(--tg-theme-bg-color, #ffffff);
+    --bg2: var(--tg-theme-secondary-bg-color, #f2f2f7);
+    --text: var(--tg-theme-text-color, #111111);
+    --hint: var(--tg-theme-hint-color, #8a8a8e);
+    --accent: var(--tg-theme-button-color, #2481cc);
+    --accent-text: var(--tg-theme-button-text-color, #ffffff);
+    --danger: var(--tg-theme-destructive-text-color, #e53935);
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg2); color: var(--text);
+    font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  main { max-width: 560px; margin: 0 auto; padding: 16px 16px 96px; }
+  h1 { font-size: 22px; margin: 4px 0 2px; }
+  .sub { color: var(--hint); margin: 0 0 18px; font-size: 15px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tile { background: var(--bg); border: 0; border-radius: var(--radius); padding: 18px 12px; text-align: left;
+    color: var(--text); font: inherit; cursor: pointer; min-height: 96px; display: flex; flex-direction: column; gap: 8px; }
+  .tile:active { transform: scale(.98); }
+  .tile .e { font-size: 28px; line-height: 1; }
+  .tile .l { font-weight: 600; }
+  .back { background: none; border: 0; color: var(--accent); font: inherit; padding: 4px 0; margin-bottom: 6px; cursor: pointer; }
+  .card { background: var(--bg); border-radius: var(--radius); padding: 14px; margin-bottom: 10px; }
+  .q { font-weight: 600; margin-bottom: 8px; }
+  .q .req { color: var(--danger); }
+  .q .opt { color: var(--hint); font-weight: 400; font-size: 14px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .chip { border: 1px solid color-mix(in srgb, var(--hint) 40%, transparent); background: transparent; color: var(--text);
+    border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 15px; cursor: pointer; }
+  .chip.on { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+  input, textarea { width: 100%; border: 1px solid color-mix(in srgb, var(--hint) 35%, transparent); border-radius: 10px;
+    background: var(--bg2); color: var(--text); font: inherit; padding: 10px 12px; outline: none; }
+  input:focus, textarea:focus { border-color: var(--accent); }
+  textarea { min-height: 76px; resize: vertical; }
+  .err { color: var(--danger); font-size: 14px; margin-top: 6px; display: none; }
+  .card.bad .err { display: block; }
+  .next { color: var(--hint); font-size: 14px; margin: 4px 2px 0; }
+  .fallback { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    background: var(--bg2); display: none; }
+  .fallback button { width: 100%; max-width: 528px; display: block; margin: 0 auto; border: 0; border-radius: 12px;
+    background: var(--accent); color: var(--accent-text); font: inherit; font-weight: 600; padding: 14px; cursor: pointer; }
+  .fallback button:disabled { opacity: .5; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <section id="home">
+    <h1>Чем помочь?</h1>
+    <p class="sub">Выберите, что нужно, и ответьте на пару вопросов. Максим Владимирович передаст заявку диспетчеру.</p>
+    <div class="grid" id="tiles"></div>
+  </section>
+
+  <section id="form" class="hidden">
+    <button class="back" id="back" type="button">‹ Все услуги</button>
+    <h1 id="title"></h1>
+    <p class="sub">Поля со <span style="color:var(--danger)">*</span> обязательны. Остальное — по желанию.</p>
+    <div id="fields"></div>
+    <p class="next" id="next"></p>
+  </section>
+</main>
+<div class="fallback" id="fallback"><button id="send" type="button">Отправить заявку</button></div>
+
+<script>
+(() => {
+  const tg = window.Telegram && window.Telegram.WebApp;
+  const inTelegram = !!(tg && tg.initData);   // открыто ли окно из Telegram
+  const MAX_FIELD = 300, MAX_LONG = 1000;
+  let catalog = null, current = null;
+  const values = {};
+
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+
+  if (tg) { tg.ready(); tg.expand(); }
+
+  // ---------- даты и время: «2026-12-14» → «14.12», ответ «Сегодня» остаётся текстом ----------
+  const fmtDate = (iso) => { const [y, m, d] = iso.split("-"); return `${d}.${m}`; };
+
+  function showHome() {
+    current = null;
+    $("form").classList.add("hidden"); $("home").classList.remove("hidden");
+    if (tg) { tg.BackButton.hide(); tg.MainButton.hide(); }
+    $("fallback").style.display = "none";
+    window.scrollTo(0, 0);
+  }
+
+  function showForm(cat) {
+    current = cat;
+    for (const k in values) delete values[k];
+    $("title").textContent = `${cat.emoji} ${cat.label}`;
+    $("next").textContent = cat.next ? `Что дальше: ${cat.next}` : "";
+    const box = $("fields"); box.replaceChildren();
+    for (const f of cat.fields) box.appendChild(fieldCard(f));
+    $("home").classList.add("hidden"); $("form").classList.remove("hidden");
+    if (tg) {
+      tg.BackButton.show();
+      tg.MainButton.setText("Отправить заявку");
+      tg.MainButton.show();
+    } else {
+      $("fallback").style.display = "block";
+    }
+    refresh();
+    window.scrollTo(0, 0);
+  }
+
+  function fieldCard(f) {
+    const card = el("div", "card"); card.dataset.key = f.key;
+    const q = el("div", "q", f.question + " ");
+    if (f.required) q.appendChild(el("span", "req", "*")); else q.appendChild(el("span", "opt", "необязательно"));
+    card.appendChild(q);
+
+    let input;
+    if (f.type === "textarea") { input = el("textarea"); }
+    else { input = el("input"); input.type = f.type === "date" || f.type === "time" ? f.type : "text"; }
+    input.maxLength = f.type === "textarea" ? MAX_LONG : MAX_FIELD;
+    if (f.type === "text" || f.type === "textarea") input.placeholder = f.options.length ? "Или напишите свой вариант" : "Ваш ответ";
+
+    if (f.options.length) {
+      const chips = el("div", "chips");
+      for (const o of f.options) {
+        const c = el("button", "chip", o); c.type = "button";
+        c.addEventListener("click", () => {
+          const on = !c.classList.contains("on");
+          chips.querySelectorAll(".chip").forEach((x) => x.classList.remove("on"));
+          if (on) { c.classList.add("on"); values[f.key] = o; input.value = ""; }
+          else { delete values[f.key]; }
+          if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+          refresh();
+        });
+        chips.appendChild(c);
+      }
+      card.appendChild(chips);
+    }
+
+    input.addEventListener("input", () => {
+      card.querySelectorAll(".chip").forEach((x) => x.classList.remove("on"));
+      const v = input.value.trim();
+      if (!v) delete values[f.key];
+      else values[f.key] = input.type === "date" ? fmtDate(v) : v;
+      refresh();
+    });
+    card.appendChild(input);
+    card.appendChild(el("div", "err", "Заполните, пожалуйста"));
+    return card;
+  }
+
+  function missing() {
+    return current ? current.fields.filter((f) => f.required && !(values[f.key] || "").trim()) : [];
+  }
+
+  // Кнопку «Отправить» не блокируем: при нажатии подсветим незаполненные обязательные поля
+  function refresh() {
+    document.querySelectorAll(".card.bad").forEach((c) => { if (values[c.dataset.key]) c.classList.remove("bad"); });
+  }
+
+  function submit() {
+    const miss = missing();
+    if (miss.length) {
+      miss.forEach((f) => document.querySelector(`.card[data-key="${f.key}"]`).classList.add("bad"));
+      document.querySelector(".card.bad").scrollIntoView({ behavior: "smooth", block: "center" });
+      if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("error");
+      return;
+    }
+    const payload = JSON.stringify({ v: 1, c: current.key, f: values });
+    if (inTelegram) {
+      tg.sendData(payload);   // окно закроется, заявка придёт боту сообщением
+    } else {
+      alert("Окно открыто не из Telegram. Вот что получил бы бот:\n\n" + payload);
+    }
+  }
+
+  // ---------- старт ----------
+  fetch("catalog.json", { cache: "no-store" })
+    .then((r) => r.json())
+    .then((data) => {
+      catalog = data;
+      const tiles = $("tiles");
+      for (const cat of catalog.categories) {
+        const b = el("button", "tile"); b.type = "button";
+        b.append(el("span", "e", cat.emoji), el("span", "l", cat.label));
+        b.addEventListener("click", () => showForm(cat));
+        tiles.appendChild(b);
+      }
+    })
+    .catch(() => { $("tiles").replaceChildren(el("p", "sub", "Не удалось загрузить список услуг. Закройте окно и попробуйте ещё раз.")); });
+
+  $("back").addEventListener("click", showHome);
+  $("send").addEventListener("click", submit);
+  if (tg) {
+    tg.BackButton.onClick(showHome);
+    tg.MainButton.onClick(submit);
+  }
+})();
+</script>
+</body>
+</html>
