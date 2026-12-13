@@ -3,69 +3,153 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#061518">
 <title>MAX — заявка</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
+  @font-face { font-family: "Manrope"; font-weight: 400 700; font-display: swap;
+    src: url(fonts/manrope-cyr.woff2) format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+  @font-face { font-family: "Manrope"; font-weight: 400 700; font-display: swap;
+    src: url(fonts/manrope-lat.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122, U+2212; }
+  @font-face { font-family: "Unbounded"; font-weight: 500 700; font-display: swap;
+    src: url(fonts/unbounded-cyr.woff2) format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+  @font-face { font-family: "Unbounded"; font-weight: 500 700; font-display: swap;
+    src: url(fonts/unbounded-lat.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122, U+2212; }
+
   :root {
-    --bg: var(--tg-theme-bg-color, #ffffff);
-    --bg2: var(--tg-theme-secondary-bg-color, #f2f2f7);
-    --text: var(--tg-theme-text-color, #111111);
-    --hint: var(--tg-theme-hint-color, #8a8a8e);
-    --accent: var(--tg-theme-button-color, #2481cc);
-    --accent-text: var(--tg-theme-button-text-color, #ffffff);
-    --danger: var(--tg-theme-destructive-text-color, #e53935);
-    --radius: 14px;
+    --sea: #061518;          /* фон: Каспий ночью */
+    --deep: #0C2328;         /* поверхность */
+    --shoal: #123139;        /* поверхность выше / поля ввода */
+    --line: rgba(139, 233, 221, .12);
+    --turq: #2EC4B6;         /* фирменный бирюзовый */
+    --turq-light: #8BE9DD;
+    --sand: #E9C9A0;         /* тёплый свет, только в иллюстрациях и мелочах */
+    --text: #ECF5F3;
+    --hint: #8AA6A4;
+    --danger: #FF8A7A;
+    --display: "Unbounded", "Manrope", system-ui, sans-serif;
+    --body: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; background: var(--bg2); color: var(--text);
-    font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
-  main { max-width: 560px; margin: 0 auto; padding: 16px 16px 96px; }
-  h1 { font-size: 22px; margin: 4px 0 2px; }
-  .sub { color: var(--hint); margin: 0 0 18px; font-size: 15px; }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .tile { background: var(--bg); border: 0; border-radius: var(--radius); padding: 18px 12px; text-align: left;
-    color: var(--text); font: inherit; cursor: pointer; min-height: 96px; display: flex; flex-direction: column; gap: 8px; }
-  .tile:active { transform: scale(.98); }
-  .tile .e { font-size: 28px; line-height: 1; }
-  .tile .l { font-weight: 600; }
-  .back { background: none; border: 0; color: var(--accent); font: inherit; padding: 4px 0; margin-bottom: 6px; cursor: pointer; }
-  .card { background: var(--bg); border-radius: var(--radius); padding: 14px; margin-bottom: 10px; }
-  .q { font-weight: 600; margin-bottom: 8px; }
-  .q .req { color: var(--danger); }
-  .q .opt { color: var(--hint); font-weight: 400; font-size: 14px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
-  .chip { border: 1px solid color-mix(in srgb, var(--hint) 40%, transparent); background: transparent; color: var(--text);
-    border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 15px; cursor: pointer; }
-  .chip.on { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
-  input, textarea { width: 100%; border: 1px solid color-mix(in srgb, var(--hint) 35%, transparent); border-radius: 10px;
-    background: var(--bg2); color: var(--text); font: inherit; padding: 10px 12px; outline: none; }
-  input:focus, textarea:focus { border-color: var(--accent); }
-  textarea { min-height: 76px; resize: vertical; }
-  .err { color: var(--danger); font-size: 14px; margin-top: 6px; display: none; }
-  .card.bad .err { display: block; }
-  .next { color: var(--hint); font-size: 14px; margin: 4px 2px 0; }
-  .fallback { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
-    background: var(--bg2); display: none; }
-  .fallback button { width: 100%; max-width: 528px; display: block; margin: 0 auto; border: 0; border-radius: 12px;
-    background: var(--accent); color: var(--accent-text); font: inherit; font-weight: 600; padding: 14px; cursor: pointer; }
-  .fallback button:disabled { opacity: .5; }
-  .hidden { display: none; }
+  html, body { margin: 0; background: var(--sea); color: var(--text); font: 400 16px/1.5 var(--body);
+    -webkit-font-smoothing: antialiased; }
+  body { min-height: 100vh;
+    background: radial-gradient(120% 60% at 85% -10%, rgba(46, 196, 182, .16), transparent 60%), var(--sea); background-attachment: fixed; }
+  main { max-width: 560px; margin: 0 auto; padding: 18px 18px 110px; }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--turq-light); outline-offset: 3px; }
+  .hidden { display: none !important; }
+
+  /* ---------- шапка ---------- */
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .mono { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; flex: none;
+    font: 700 18px/1 var(--display); color: var(--sea);
+    background: linear-gradient(145deg, var(--turq-light), var(--turq) 55%, #178F86);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 6px 18px rgba(46,196,182,.28); }
+  .brand-name { font-weight: 600; font-size: 15px; line-height: 1.25; }
+  .brand-city { color: var(--hint); font-size: 13px; line-height: 1.25; }
+
+  .hero { position: relative; margin: 30px 0 26px; }
+  .greet { font: 600 clamp(26px, 8vw, 34px)/1.12 var(--display); letter-spacing: -.01em; margin: 0; }
+  .greet-name { display: block; color: var(--turq-light); }
+  .horizon { display: block; width: 100%; height: 22px; margin: 18px 0 14px; }
+  .lead { color: var(--hint); margin: 0; max-width: 34ch; }
+  .ask { font: 600 17px/1.3 var(--display); margin: 0 0 14px; }
+
+  /* ---------- плитки услуг ---------- */
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .tile { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 22px; padding: 8px 14px 16px;
+    text-align: left; cursor: pointer; display: flex; flex-direction: column;
+    background: linear-gradient(170deg, var(--shoal), var(--deep) 70%);
+    transition: transform .15s ease, border-color .15s ease; }
+  .tile:active { transform: scale(.97); border-color: rgba(139,233,221,.35); }
+  .tile svg { display: block; width: 92px; height: 92px; margin: 0 -8px 6px auto; }
+  .tile .l { font: 700 16px/1.25 var(--body); letter-spacing: -.005em; }
+  .tile .s { color: var(--hint); font-size: 13px; line-height: 1.3; margin-top: 4px; }
+  .tile.wide { grid-column: 1 / -1; padding-right: 116px; min-height: 108px; justify-content: center; }
+  .tile.wide svg { position: absolute; top: 50%; right: 14px; margin: 0; transform: translateY(-50%); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .grid.rise .tile { animation: rise .5s cubic-bezier(.2,.8,.2,1) both; }
+    .grid.rise .tile:nth-child(2) { animation-delay: .05s } .grid.rise .tile:nth-child(3) { animation-delay: .1s }
+    .grid.rise .tile:nth-child(4) { animation-delay: .15s } .grid.rise .tile:nth-child(5) { animation-delay: .2s }
+    .grid.rise .tile:nth-child(6) { animation-delay: .25s }
+    @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  }
+
+  /* ---------- форма ---------- */
+  .back { background: none; border: 0; color: var(--turq-light); padding: 6px 0; margin-bottom: 6px; cursor: pointer; font-weight: 600; }
+  .form-head { display: flex; align-items: center; gap: 14px; margin: 6px 0 8px; }
+  .form-head svg { width: 72px; height: 72px; flex: none; margin: -6px -4px -6px -8px; }
+  .form-title { font: 600 24px/1.15 var(--display); margin: 0; }
+  .form-note { color: var(--hint); font-size: 14px; margin: 0 0 18px; }
+  .req-dot { color: var(--turq-light); }
+
+  .panel { border: 1px solid var(--line); border-radius: 22px; background: rgba(12, 35, 40, .75); overflow: hidden; }
+  .field { padding: 16px 16px 18px; }
+  .field + .field { border-top: 1px solid var(--line); }
+  .q { font-weight: 600; margin-bottom: 10px; line-height: 1.35; }
+  .opt { color: var(--hint); font-weight: 400; font-size: 13px; margin-left: 4px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .chip { border: 1px solid rgba(139,233,221,.22); background: rgba(18,49,57,.6); border-radius: 999px;
+    padding: 8px 14px; font-size: 15px; cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
+  .chip.on { background: var(--turq); border-color: var(--turq); color: var(--sea); font-weight: 600; }
+  input, textarea { width: 100%; border: 1px solid transparent; border-radius: 14px; background: var(--shoal); color: var(--text);
+    font: inherit; padding: 12px 14px; outline: none; color-scheme: dark; transition: border-color .15s; }
+  input::placeholder, textarea::placeholder { color: #6B8886; }
+  input:focus, textarea:focus { border-color: var(--turq); }
+  textarea { min-height: 92px; resize: vertical; }
+  .err { color: var(--danger); font-size: 14px; margin-top: 8px; display: none; }
+  .field.bad { background: rgba(255, 138, 122, .06); }
+  .field.bad .err { display: block; }
+  .field.bad input, .field.bad textarea { border-color: rgba(255, 138, 122, .55); }
+
+  .next { display: flex; gap: 12px; align-items: flex-start; margin: 16px 2px 0; color: var(--hint); font-size: 14px; line-height: 1.45; }
+  .next svg { flex: none; width: 20px; height: 20px; margin-top: 1px; }
+
+  .fallback { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 18px calc(12px + env(safe-area-inset-bottom));
+    background: linear-gradient(transparent, var(--sea) 35%); display: none; }
+  .fallback button { width: 100%; max-width: 524px; display: block; margin: 0 auto; border: 0; border-radius: 16px;
+    background: var(--turq); color: var(--sea); font: 600 16px/1 var(--display); padding: 17px; cursor: pointer; }
 </style>
 </head>
 <body>
 <main>
   <section id="home">
-    <h1>Чем помочь?</h1>
-    <p class="sub">Выберите, что нужно, и ответьте на пару вопросов. Максим Владимирович передаст заявку диспетчеру.</p>
+    <div class="brand">
+      <div class="mono" aria-hidden="true">М</div>
+      <div>
+        <div class="brand-name">Максим Владимирович</div>
+        <div class="brand-city">Каспийск · Махачкала</div>
+      </div>
+    </div>
+
+    <div class="hero">
+      <h1 class="greet"><span id="greet-time">Здравствуйте</span><span class="greet-name" id="greet-name"></span></h1>
+      <svg class="horizon" viewBox="0 0 320 22" preserveAspectRatio="none" aria-hidden="true">
+        <defs><linearGradient id="hz" x1="0" x2="1"><stop offset="0" stop-color="#2EC4B6" stop-opacity="0"/>
+          <stop offset=".35" stop-color="#8BE9DD" stop-opacity=".8"/><stop offset="1" stop-color="#2EC4B6" stop-opacity="0"/></linearGradient></defs>
+        <path d="M0 11 C 40 4, 80 18, 120 11 S 200 4, 240 11 S 300 17, 320 11" fill="none" stroke="url(#hz)" stroke-width="1.5"/>
+        <path d="M30 17 C 70 12, 100 21, 140 17 S 210 12, 260 17" fill="none" stroke="#2EC4B6" stroke-opacity=".25" stroke-width="1"/>
+        <circle cx="248" cy="5" r="2.2" fill="#E9C9A0"/>
+      </svg>
+      <p class="lead">Выберите, что нужно, и ответьте на пару вопросов. Максим Владимирович передаст заявку диспетчеру.</p>
+    </div>
+
+    <h2 class="ask">Чем помочь?</h2>
     <div class="grid" id="tiles"></div>
   </section>
 
   <section id="form" class="hidden">
     <button class="back" id="back" type="button">‹ Все услуги</button>
-    <h1 id="title"></h1>
-    <p class="sub">Поля со <span style="color:var(--danger)">*</span> обязательны. Остальное — по желанию.</p>
-    <div id="fields"></div>
-    <p class="next" id="next"></p>
+    <div class="form-head"><span id="form-art"></span><h1 class="form-title" id="title"></h1></div>
+    <p class="form-note">Поля с <span class="req-dot">●</span> обязательны, остальные — по желанию.</p>
+    <div class="panel" id="fields"></div>
+    <p class="next hidden" id="next">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="none" stroke="#2EC4B6" stroke-width="1.5"/>
+        <path d="M10 5.5v5l3 2" fill="none" stroke="#8BE9DD" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <span id="next-text"></span>
+    </p>
   </section>
 </main>
 <div class="fallback" id="fallback"><button id="send" type="button">Отправить заявку</button></div>
@@ -75,15 +159,104 @@
   const tg = window.Telegram && window.Telegram.WebApp;
   const inTelegram = !!(tg && tg.initData);   // открыто ли окно из Telegram
   const MAX_FIELD = 300, MAX_LONG = 1000;
+  const C = { sea: "#061518", turq: "#2EC4B6" };
   let catalog = null, current = null;
   const values = {};
 
   const $ = (id) => document.getElementById(id);
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 
-  if (tg) { tg.ready(); tg.expand(); }
+  // ---------- объёмные иллюстрации услуг (вектор: градиенты, блики, тени) ----------
+  const G = (id, a, b, x2 = 0, y2 = 1) => `<linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+  const shadow = (cx, w) => `<ellipse cx="${cx}" cy="87" rx="${w}" ry="4.5" fill="#000" opacity=".28"/>`;
+  const ART = {
+    restaurant: (p) => `
+      <defs>${G(p+"d","#E6FFFB","#2EC4B6")}${G(p+"p","#F4E3CB","#B98C5A")}${G(p+"k","#FFE9C7","#C9965C")}
+        <radialGradient id="${p}h" cx=".35" cy=".3" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+      ${shadow(48,34)}
+      <ellipse cx="48" cy="76" rx="38" ry="9" fill="url(#${p}p)"/>
+      <ellipse cx="48" cy="73" rx="30" ry="6" fill="#F7EBDA" opacity=".55"/>
+      <path d="M16 72 C16 46 30 32 48 32 C66 32 80 46 80 72 Z" fill="url(#${p}d)"/>
+      <path d="M16 72 C16 46 30 32 48 32 C66 32 80 46 80 72 Z" fill="url(#${p}h)"/>
+      <path d="M26 64 C26 50 34 40 44 38" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="3" stroke-linecap="round"/>
+      <rect x="14" y="70" width="68" height="5" rx="2.5" fill="#178F86"/>
+      <circle cx="48" cy="29" r="6" fill="url(#${p}k)"/><circle cx="46" cy="27" r="2" fill="#fff" opacity=".8"/>`,
+    repair: (p) => `
+      <defs>${G(p+"w","#E9FFFC","#26A89C",1,1)}${G(p+"h","#FFE3B8","#D08E45")}${G(p+"b","#2EC4B6","#11655E")}</defs>
+      ${shadow(50,30)}
+      <g transform="rotate(-40 48 50)">
+        <rect x="42" y="30" width="12" height="52" rx="6" fill="url(#${p}h)"/>
+        <rect x="44" y="34" width="3" height="42" rx="1.5" fill="#fff" opacity=".45"/>
+        <path d="M34 12 h28 a6 6 0 0 1 6 6 v6 a14 14 0 0 1 -14 14 h-12 a14 14 0 0 1 -14 -14 v-6 a6 6 0 0 1 6 -6z" fill="url(#${p}w)"/>
+        <rect x="42" y="6" width="12" height="16" rx="3" fill="${C.sea}"/>
+        <path d="M33 22 a14 14 0 0 0 9 12" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>
+      </g>
+      <g transform="translate(64 60)"><path d="M0 -12 l10.4 6 v12 l-10.4 6 l-10.4 -6 v-12z" fill="url(#${p}b)"/>
+        <circle r="4.5" fill="${C.sea}"/><path d="M-8 -6 l8 -4.6" stroke="#8BE9DD" stroke-width="2" stroke-linecap="round"/></g>`,
+    special_equipment: (p) => `
+      <defs>${G(p+"y","#FFE7BF","#D59043")}${G(p+"c","#E6FFFB","#2EC4B6")}${G(p+"t","#24474F","#0C2328")}</defs>
+      ${shadow(46,38)}
+      <rect x="10" y="70" width="58" height="14" rx="7" fill="url(#${p}t)"/>
+      <circle cx="18" cy="77" r="4" fill="#3E6A72"/><circle cx="39" cy="77" r="4" fill="#3E6A72"/><circle cx="60" cy="77" r="4" fill="#3E6A72"/>
+      <path d="M12 70 v-18 a6 6 0 0 1 6 -6 h14 l8 -12 h12 a4 4 0 0 1 4 4 v32z" fill="url(#${p}y)"/>
+      <path d="M41 38 h10 v14 h-16z" fill="url(#${p}c)"/>
+      <path d="M15 52 h20" stroke="#fff" stroke-opacity=".6" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M56 50 L76 26 L88 50" fill="none" stroke="url(#${p}y)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M80 50 h14 l-4 14 h-12z" fill="url(#${p}c)"/>
+      <path d="M82 56 h9" stroke="${C.sea}" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/>`,
+    medical: (p) => `
+      <defs>${G(p+"s","#EFFFFD","#2EC4B6",1,1)}${G(p+"r","#FFE6C2","#D8924A")}
+        <radialGradient id="${p}h" cx=".3" cy=".25" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+      ${shadow(48,30)}
+      <path d="M48 10 l30 10 v22 c0 22 -14 36 -30 42 c-16 -6 -30 -20 -30 -42 v-22z" fill="url(#${p}s)"/>
+      <path d="M48 10 l30 10 v22 c0 22 -14 36 -30 42 c-16 -6 -30 -20 -30 -42 v-22z" fill="url(#${p}h)"/>
+      <path d="M48 14 l26 8.6" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>
+      <rect x="42" y="30" width="12" height="34" rx="4" fill="url(#${p}r)"/>
+      <rect x="31" y="41" width="34" height="12" rx="4" fill="url(#${p}r)"/>
+      <rect x="44" y="32" width="3" height="14" rx="1.5" fill="#fff" opacity=".6"/>`,
+    real_estate: (p) => `
+      <defs>${G(p+"w","#F1FFFD","#7FD9CE")}${G(p+"r","#2EC4B6","#11655E")}${G(p+"k","#FFE6C2","#D08E45",1,1)}</defs>
+      ${shadow(46,34)}
+      <path d="M18 46 v34 a4 4 0 0 0 4 4 h48 a4 4 0 0 0 4 -4 v-34 l-28 -22z" fill="url(#${p}w)"/>
+      <path d="M10 48 l36 -30 l36 30" fill="none" stroke="url(#${p}r)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M14 45 l32 -26" stroke="#fff" stroke-opacity=".55" stroke-width="2.5" stroke-linecap="round"/>
+      <rect x="38" y="58" width="16" height="26" rx="3" fill="#0F3A40"/>
+      <rect x="24" y="52" width="10" height="10" rx="2" fill="#E9C9A0"/><rect x="58" y="52" width="10" height="10" rx="2" fill="#E9C9A0" opacity=".7"/>
+      <g transform="translate(70 70) rotate(-30)"><circle r="8" fill="url(#${p}k)"/><circle r="3" fill="${C.sea}"/>
+        <rect x="6" y="-2.5" width="18" height="5" rx="2" fill="url(#${p}k)"/><rect x="17" y="2" width="3" height="5" fill="#D08E45"/><rect x="21" y="2" width="3" height="4" fill="#D08E45"/></g>`,
+    other: (p) => `
+      <defs>${G(p+"a","#F2FFFD","#2EC4B6",1,1)}${G(p+"b","#FFEBCB","#D59043",1,1)}</defs>
+      ${shadow(46,24)}
+      <path d="M46 8 C49 32 56 39 80 42 C56 45 49 52 46 76 C43 52 36 45 12 42 C36 39 43 32 46 8Z" fill="url(#${p}a)"/>
+      <path d="M46 14 C47.5 30 51 36 62 39" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>
+      <path d="M78 10 C79 17 81 19 88 20 C81 21 79 23 78 30 C77 23 75 21 68 20 C75 19 77 17 78 10Z" fill="url(#${p}b)"/>
+      <path d="M20 66 C20.8 70 22 71 26 72 C22 73 20.8 74 20 78 C19.2 74 18 73 14 72 C18 71 19.2 70 20 66Z" fill="url(#${p}b)" opacity=".85"/>`,
+  };
+  const art = (key, uid) => {
+    const draw = ART[key] || ART.other;
+    return `<svg viewBox="0 0 96 96" aria-hidden="true">${draw("a" + uid + key.slice(0, 3))}</svg>`;
+  };
+  const SUB = { restaurant: "Столик в любимом месте", repair: "Мастер или бригада", special_equipment: "Манипулятор, самосвал, экскаватор",
+    medical: "Врач и удобное время", real_estate: "Купить, продать, снять", other: "Любая другая задача" };
 
-  // ---------- даты и время: «2026-12-14» → «14.12», ответ «Сегодня» остаётся текстом ----------
+  // ---------- Telegram: цвета окна и кнопки ----------
+  if (tg) {
+    tg.ready(); tg.expand();
+    try { tg.setHeaderColor(C.sea); tg.setBackgroundColor(C.sea); tg.setBottomBarColor && tg.setBottomBarColor(C.sea); } catch (e) {}
+    tg.MainButton.setParams({ color: C.turq, text_color: C.sea });
+  }
+
+  // ---------- приветствие по времени суток и имени из Telegram ----------
+  (function greet() {
+    const h = new Date().getHours();
+    const t = h >= 5 && h < 12 ? "Доброе утро" : h >= 12 && h < 17 ? "Добрый день" : h >= 17 && h < 23 ? "Добрый вечер" : "Доброй ночи";
+    const u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+    const name = u && u.first_name ? u.first_name.trim().slice(0, 40) : "";
+    $("greet-time").textContent = name ? t + "," : t;
+    $("greet-name").textContent = name;
+  })();
+
+  // ---------- даты: «2026-12-14» → «14.12», ответ «Сегодня» остаётся текстом ----------
   const fmtDate = (iso) => { const [y, m, d] = iso.split("-"); return `${d}.${m}`; };
 
   function showHome() {
@@ -97,32 +270,35 @@
   function showForm(cat) {
     current = cat;
     for (const k in values) delete values[k];
-    $("title").textContent = `${cat.emoji} ${cat.label}`;
-    $("next").textContent = cat.next ? `Что дальше: ${cat.next}` : "";
+    $("title").textContent = cat.label;
+    $("form-art").innerHTML = art(cat.key, "f");
+    $("next-text").textContent = cat.next || "";
+    $("next").classList.toggle("hidden", !cat.next);
     const box = $("fields"); box.replaceChildren();
-    for (const f of cat.fields) box.appendChild(fieldCard(f));
+    for (const f of cat.fields) box.appendChild(fieldBlock(f));
     $("home").classList.add("hidden"); $("form").classList.remove("hidden");
-    if (tg) {
+    if (inTelegram) {
       tg.BackButton.show();
       tg.MainButton.setText("Отправить заявку");
       tg.MainButton.show();
     } else {
       $("fallback").style.display = "block";
     }
-    refresh();
     window.scrollTo(0, 0);
   }
 
-  function fieldCard(f) {
-    const card = el("div", "card"); card.dataset.key = f.key;
-    const q = el("div", "q", f.question + " ");
-    if (f.required) q.appendChild(el("span", "req", "*")); else q.appendChild(el("span", "opt", "необязательно"));
-    card.appendChild(q);
+  function fieldBlock(f) {
+    const box = el("div", "field"); box.dataset.key = f.key;
+    const q = el("div", "q", f.question);
+    if (f.required) { q.append(" "); q.appendChild(el("span", "req-dot", "●")); }
+    else q.appendChild(el("span", "opt", "необязательно"));
+    box.appendChild(q);
 
     let input;
     if (f.type === "textarea") { input = el("textarea"); }
     else { input = el("input"); input.type = f.type === "date" || f.type === "time" ? f.type : "text"; }
     input.maxLength = f.type === "textarea" ? MAX_LONG : MAX_FIELD;
+    input.setAttribute("aria-label", f.question);
     if (f.type === "text" || f.type === "textarea") input.placeholder = f.options.length ? "Или напишите свой вариант" : "Ваш ответ";
 
     if (f.options.length) {
@@ -139,19 +315,19 @@
         });
         chips.appendChild(c);
       }
-      card.appendChild(chips);
+      box.appendChild(chips);
     }
 
     input.addEventListener("input", () => {
-      card.querySelectorAll(".chip").forEach((x) => x.classList.remove("on"));
+      box.querySelectorAll(".chip").forEach((x) => x.classList.remove("on"));
       const v = input.value.trim();
       if (!v) delete values[f.key];
       else values[f.key] = input.type === "date" ? fmtDate(v) : v;
       refresh();
     });
-    card.appendChild(input);
-    card.appendChild(el("div", "err", "Заполните, пожалуйста"));
-    return card;
+    box.appendChild(input);
+    box.appendChild(el("div", "err", "Заполните это поле"));
+    return box;
   }
 
   function missing() {
@@ -160,14 +336,14 @@
 
   // Кнопку «Отправить» не блокируем: при нажатии подсветим незаполненные обязательные поля
   function refresh() {
-    document.querySelectorAll(".card.bad").forEach((c) => { if (values[c.dataset.key]) c.classList.remove("bad"); });
+    document.querySelectorAll(".field.bad").forEach((c) => { if (values[c.dataset.key]) c.classList.remove("bad"); });
   }
 
   function submit() {
     const miss = missing();
     if (miss.length) {
-      miss.forEach((f) => document.querySelector(`.card[data-key="${f.key}"]`).classList.add("bad"));
-      document.querySelector(".card.bad").scrollIntoView({ behavior: "smooth", block: "center" });
+      miss.forEach((f) => document.querySelector(`.field[data-key="${f.key}"]`).classList.add("bad"));
+      document.querySelector(".field.bad").scrollIntoView({ behavior: "smooth", block: "center" });
       if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("error");
       return;
     }
@@ -185,14 +361,18 @@
     .then((data) => {
       catalog = data;
       const tiles = $("tiles");
-      for (const cat of catalog.categories) {
+      catalog.categories.forEach((cat, i) => {
         const b = el("button", "tile"); b.type = "button";
-        b.append(el("span", "e", cat.emoji), el("span", "l", cat.label));
+        if (cat.key === "other" && catalog.categories.length % 2 === 1) b.classList.add("wide");
+        b.innerHTML = art(cat.key, i);
+        b.append(el("span", "l", cat.label));
+        if (SUB[cat.key]) b.append(el("span", "s", SUB[cat.key]));
         b.addEventListener("click", () => showForm(cat));
         tiles.appendChild(b);
-      }
+      });
+      tiles.classList.add("rise");
     })
-    .catch(() => { $("tiles").replaceChildren(el("p", "sub", "Не удалось загрузить список услуг. Закройте окно и попробуйте ещё раз.")); });
+    .catch(() => { $("tiles").replaceChildren(el("p", "lead", "Не удалось загрузить список услуг. Закройте окно и откройте его снова.")); });
 
   $("back").addEventListener("click", showHome);
   $("send").addEventListener("click", submit);
