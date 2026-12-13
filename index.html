@@ -1,15 +1,15 @@
 <!DOCTYPE html>
-<html lang="ru" data-build="2026.12.13.3">
+<html lang="ru" data-build="2026.12.13.4">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0B1220">
 <title>MaxServis — заявка</title>
 <link rel="preload" href="fonts/manrope-cyr.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/app.css?v=2026.12.13.3">
+<link rel="stylesheet" href="css/app.css?v=2026.12.13.4">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="js/config.js?v=2026.12.13.3"></script>
-<script src="js/app.js?v=2026.12.13.3" defer></script>
+<script src="js/config.js?v=2026.12.13.4"></script>
+<script src="js/app.js?v=2026.12.13.4" defer></script>
 </head>
 <body>
 <main>
@@ -40,6 +40,12 @@
       <p class="lead">Выберите, что нужно, и ответьте на пару вопросов. Максим Владимирович передаст заявку диспетчеру.</p>
     </div>
 
+    <button class="call-cta hidden" id="call-cta" type="button">
+      <span class="call-cta-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6.6 3.5h2.6l1.4 4.1-2 1.5a11.5 11.5 0 0 0 6.3 6.3l1.5-2 4.1 1.4v2.6a2 2 0 0 1-2.1 2A16.6 16.6 0 0 1 4.6 5.6a2 2 0 0 1 2-2.1z"/></svg></span>
+      <span><span class="call-cta-l">Позвонить Максиму Владимировичу</span>
+        <span class="call-cta-s">Расскажите голосом — он ответит и оформит заявку</span></span>
+    </button>
+
     <h2 class="ask">Чем помочь?</h2>
     <div class="grid" id="tiles"><p class="loading">Загружаю услуги…</p></div>
   </section>
@@ -59,6 +65,29 @@
         <path d="M10 5.5v5l3 2" fill="none" stroke="#E8C98A" stroke-width="1.6" stroke-linecap="round"/></svg>
       <span id="next-text"></span>
     </p>
+  </section>
+
+  <section id="call" class="call hidden" aria-label="Звонок Максиму Владимировичу">
+    <div class="call-top">
+      <div class="call-who">Максим Владимирович</div>
+      <div class="call-state"><span id="call-state">Соединяю…</span> · <span id="call-timer">00:00</span></div>
+    </div>
+    <div class="call-medal" id="call-medal" aria-hidden="true">
+      <span class="ring r1"></span><span class="ring r2"></span><span class="ring r3"></span>
+      <span class="call-mono">М</span>
+    </div>
+    <div class="call-lines" aria-live="polite">
+      <p class="call-you" id="call-you"></p>
+      <p class="call-him" id="call-him"></p>
+    </div>
+    <div class="call-actions">
+      <button class="call-btn mute" id="call-mute" type="button" aria-pressed="false" aria-label="Выключить микрофон">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none"/></svg>
+      </button>
+      <button class="call-btn end" id="call-end" type="button" aria-label="Завершить звонок">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.2 14.6c4.9-4.4 12.7-4.4 17.6 0l-1.6 2.6-3.6-1v-2.6a10.4 10.4 0 0 0-7.2 0v2.6l-3.6 1z"/></svg>
+      </button>
+    </div>
   </section>
 
   <section id="done" class="done hidden" aria-live="polite">

@@ -158,7 +158,8 @@
     $("gate-text").textContent = text;
     $("gate-link").textContent = linkText;
     $("gate-link").href = BOT_LINK;
-    ["home", "form", "done"].forEach((id) => $(id).classList.add("hidden"));
+    Call.stop();
+    ["home", "form", "done", "call"].forEach((id) => $(id).classList.add("hidden"));
     $("gate").classList.remove("hidden");
     mainButton.hide(); backButton.hide(); debugButton(false);
   }
@@ -189,6 +190,7 @@
         session.token = data.token; session.user = data.user || null;
         session.expiresAt = Date.now() + Math.max(60, (data.expires_in || 3600) - 60) * 1000;
         if (current) renderContact();
+        $("call-cta").classList.toggle("hidden", !(session.user && session.user.can_call && navigator.mediaDevices));
         return true;
       } catch (e) {
         return false;   // сеть или API недоступны
@@ -213,8 +215,9 @@
   // ---------- экраны ----------
   function showHome() {
     if (sending) return;
+    Call.stop();
     current = null;
-    ["form", "done"].forEach((id) => $(id).classList.add("hidden"));
+    ["form", "done", "call"].forEach((id) => $(id).classList.add("hidden"));
     $("home").classList.remove("hidden");
     backButton.hide(); mainButton.hide(); debugButton(false);
     window.scrollTo(0, 0);
@@ -337,7 +340,7 @@
     const key = current && current.key;
     if (key) clearDraft(key);
     $("done-title").textContent = orderId ? `Заявка №${orderId} отправлена` : "Заявка отправлена";
-    ["home", "form"].forEach((id) => $(id).classList.add("hidden"));
+    ["home", "form", "call"].forEach((id) => $(id).classList.add("hidden"));
     $("done").classList.remove("hidden");
     mainButton.hide(); backButton.hide(); debugButton(false);
     haptic("success");
@@ -404,6 +407,166 @@
     return { ok: false, kind: "retry", message: "Не получилось отправить, попробуйте ещё раз." };
   }
 
+  // ---------- звонок: клиент говорит — Максим Владимирович отвечает голосом ----------
+  // Полудуплекс, как рация с автоматикой: пока он говорит, микрофон не слушаем. Конец фразы — 0,9 с тишины.
+  // Звук уходит на сервер (LPCM 16 кГц), там распознавание, ответ и озвучка; ключи — только на сервере.
+  const Call = (() => {
+    const RATE = 16000, SILENCE_MS = 900, MAX_MS = 25000, MIN_MS = 350, PRE_CHUNKS = 4;
+    let ctx = null, stream = null, src = null, proc = null, playing = null, timer = null;
+    let active = false, muted = false, mode = "", started = 0;
+    let chunks = [], pre = [], speaking = false, voiceMs = 0, silentMs = 0, noise = 0.01;
+
+    const level = (v) => $("call-medal").style.setProperty("--lvl", Math.max(0, Math.min(1, v)).toFixed(3));
+    function setState(m, text) {
+      mode = m;
+      const box = $("call"); box.classList.remove("listening", "thinking", "speaking");
+      if (m) box.classList.add(m);
+      $("call-state").textContent = text;
+    }
+    function tick() {
+      const sec = Math.floor((Date.now() - started) / 1000);
+      $("call-timer").textContent = String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0");
+    }
+    function toPcm16(buf, inRate) {   // Float32 любой частоты → Int16 16 кГц (усреднение по окну)
+      const ratio = inRate / RATE, n = Math.floor(buf.length / ratio), out = new Int16Array(n);
+      for (let i = 0; i < n; i++) {
+        const a = Math.floor(i * ratio), b = Math.min(buf.length, Math.floor((i + 1) * ratio));
+        let sum = 0; for (let j = a; j < b; j++) sum += buf[j];
+        const v = Math.max(-1, Math.min(1, sum / Math.max(1, b - a)));
+        out[i] = v < 0 ? v * 0x8000 : v * 0x7fff;
+      }
+      return out;
+    }
+    function b64(bytes) {
+      let bin = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      return btoa(bin);
+    }
+    function onAudio(e) {
+      if (!active || mode !== "listening" || muted) { if (mode === "listening") level(0); return; }
+      const data = e.inputBuffer.getChannelData(0);
+      let sum = 0; for (let i = 0; i < data.length; i++) sum += data[i] * data[i];
+      const rms = Math.sqrt(sum / data.length), ms = data.length / ctx.sampleRate * 1000;
+      const loud = rms > Math.max(0.012, noise * 3);
+      const pcm = toPcm16(data, ctx.sampleRate);
+      level(rms * 12);
+      if (!speaking) {
+        if (!loud) noise = noise * 0.95 + rms * 0.05;   // фон комнаты подстраивается сам
+        pre.push(pcm); if (pre.length > PRE_CHUNKS) pre.shift();
+        if (loud) { speaking = true; chunks = pre; pre = []; voiceMs = 0; silentMs = 0; }
+        return;
+      }
+      chunks.push(pcm); voiceMs += ms;
+      silentMs = loud ? 0 : silentMs + ms;
+      if (silentMs >= SILENCE_MS || voiceMs >= MAX_MS) {
+        const phrase = chunks; chunks = []; speaking = false;
+        if (voiceMs - silentMs >= MIN_MS) send(phrase);
+      }
+    }
+    function send(phrase) {
+      setState("thinking", "Думает…"); level(0);
+      const total = phrase.reduce((a, c) => a + c.length, 0), pcm = new Int16Array(total);
+      let off = 0; for (const c of phrase) { pcm.set(c, off); off += c.length; }
+      return talk({ audio: b64(new Uint8Array(pcm.buffer)) });
+    }
+    async function post(payload) {
+      const opts = () => ({ method: "POST", headers: { "Content-Type": "application/json", Authorization: authHeader() }, body: JSON.stringify(payload) });
+      let r = await request("/api/voice/turn", opts(), 45000);
+      if (r.status === 401) { session.token = null; await login(true); r = await request("/api/voice/turn", opts(), 45000); }
+      let data = {}; try { data = await r.json(); } catch (e) {}
+      return { r, data };
+    }
+    async function talk(payload) {
+      let res;
+      try { await login(); res = await post(payload); }
+      catch (e) { return fail("Нет связи. Проверьте интернет и скажите ещё раз.", false); }
+      if (!active) return;
+      const { r, data } = res;
+      if (!r.ok) return fail(data.message || "Связь прервалась. Скажите ещё раз.", [401, 503].includes(r.status));
+      if (data.heard) $("call-you").textContent = data.heard;
+      $("call-him").textContent = data.reply || "";
+      await play(data.audio);
+      if (!active) return;
+      if (data.done) { finish(data.order_id); return; }
+      listen();
+    }
+    function play(audio) {
+      return new Promise((resolve) => {
+        if (!audio || !ctx) return resolve();
+        setState("speaking", "Говорит");
+        const bin = atob(audio), bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        ctx.decodeAudioData(bytes.buffer, (buf) => {
+          if (!active || !ctx) return resolve();
+          const s = ctx.createBufferSource(), an = ctx.createAnalyser(), arr = new Uint8Array(512);
+          an.fftSize = 512; s.buffer = buf; s.connect(an); an.connect(ctx.destination);
+          let raf = 0;
+          const draw = () => { an.getByteTimeDomainData(arr); let m = 0; for (const v of arr) m = Math.max(m, Math.abs(v - 128)); level(m / 80); raf = requestAnimationFrame(draw); };
+          s.onended = () => { cancelAnimationFrame(raf); level(0); playing = null; resolve(); };
+          playing = s; s.start(); draw();
+        }, () => resolve());
+      });
+    }
+    function listen() {
+      speaking = false; chunks = []; pre = [];
+      setState("listening", muted ? "Микрофон выключен" : "Слушаю");
+    }
+    function fail(message, fatal) {
+      $("call-him").textContent = message;
+      haptic("error");
+      if (fatal) { stop(true); setState("", "Звонок завершён"); return; }
+      setState("thinking", "Связь прервалась");
+      setTimeout(() => { if (active) listen(); }, 1500);
+    }
+    function finish(orderId) {
+      stop(true);
+      showDone(orderId);
+    }
+    async function start() {
+      if (active || sending) return;
+      ["home", "form", "done"].forEach((id) => $(id).classList.add("hidden"));
+      $("call").classList.remove("hidden");
+      mainButton.hide(); debugButton(false); backButton.show();
+      window.scrollTo(0, 0);
+      active = true; muted = false; started = Date.now(); tick(); timer = setInterval(tick, 1000);
+      $("call-mute").setAttribute("aria-pressed", "false");
+      $("call-you").textContent = ""; $("call-him").textContent = "";
+      setState("thinking", "Соединяю…");
+      try {
+        ctx = new (window.AudioContext || window.webkitAudioContext)();   // создаём в обработчике нажатия — иначе iOS не даст звук
+        if (ctx.state === "suspended") ctx.resume();
+        stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+      } catch (e) {
+        return fail("Нет доступа к микрофону. Разрешите микрофон для Telegram в настройках телефона и позвоните снова.", true);
+      }
+      if (!active) return stop(true);
+      src = ctx.createMediaStreamSource(stream);
+      proc = ctx.createScriptProcessor(4096, 1, 1);
+      const mute = ctx.createGain(); mute.gain.value = 0;   // обработчику нужен выход, но слышать себя не нужно
+      proc.onaudioprocess = onAudio; src.connect(proc); proc.connect(mute); mute.connect(ctx.destination);
+      haptic("impact", "medium");
+      await talk({ start: true });
+    }
+    function stop(silent) {
+      if (!active && !ctx) return;
+      const wasActive = active;
+      active = false; clearInterval(timer); level(0);
+      try { if (playing) playing.stop(); } catch (e) {}
+      try { if (proc) { proc.onaudioprocess = null; proc.disconnect(); } if (src) src.disconnect(); } catch (e) {}
+      if (stream) stream.getTracks().forEach((tr) => tr.stop());
+      if (ctx) ctx.close().catch(() => {});
+      ctx = stream = src = proc = playing = null;
+      if (wasActive && !silent) request("/api/voice/hangup", { method: "POST", headers: { Authorization: authHeader() } }).catch(() => {});
+    }
+    function toggleMute() {
+      muted = !muted;
+      $("call-mute").setAttribute("aria-pressed", String(muted));
+      $("call-mute").setAttribute("aria-label", muted ? "Включить микрофон" : "Выключить микрофон");
+      if (mode === "listening") listen();
+    }
+    return { start, stop: () => stop(false), toggleMute };
+  })();
+
   // ---------- список услуг: пустой/битый catalog.json, нет сети, медленный интернет ----------
   function validCatalog(d) {
     return d && Array.isArray(d.categories) && d.categories.length > 0 &&
@@ -445,6 +608,9 @@
 
   // ---------- старт ----------
   $("back").addEventListener("click", showHome);
+  $("call-cta").addEventListener("click", Call.start);
+  $("call-end").addEventListener("click", showHome);
+  $("call-mute").addEventListener("click", Call.toggleMute);
   $("send").addEventListener("click", submit);
   $("alert-retry").addEventListener("click", submit);
   if (tg) {
