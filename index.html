@@ -40,6 +40,13 @@
   :focus-visible { outline: 2px solid var(--turq-light); outline-offset: 3px; }
   .hidden { display: none !important; }
 
+  /* ---------- экран «откройте через бота» ---------- */
+  .gate { min-height: 80vh; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 14px; }
+  .gate h1 { font: 600 26px/1.15 var(--display); margin: 8px 0 0; }
+  .gate p { color: var(--hint); margin: 0; max-width: 32ch; }
+  .gate a { margin-top: 10px; display: inline-flex; align-items: center; justify-content: center; min-height: 48px;
+    padding: 0 22px; border-radius: 16px; background: var(--turq); color: var(--sea); font-weight: 700; text-decoration: none; }
+
   /* ---------- шапка ---------- */
   .brand { display: flex; align-items: center; gap: 12px; }
   .mono { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; flex: none;
@@ -115,6 +122,12 @@
 </head>
 <body>
 <main>
+  <section id="gate" class="gate hidden" aria-live="polite">
+    <div class="mono" aria-hidden="true">М</div>
+    <h1 id="gate-title">Откройте приложение в Telegram</h1>
+    <p id="gate-text">Заявки принимает Максим Владимирович в Telegram. Откройте бота MaxServis и нажмите «📲 Быстрый заказ».</p>
+    <a id="gate-link" href="https://t.me/MAxServise_Bot">Открыть в Telegram</a>
+  </section>
   <section id="home">
     <div class="brand">
       <div class="mono" aria-hidden="true">М</div>
@@ -158,6 +171,51 @@
 (() => {
   const tg = window.Telegram && window.Telegram.WebApp;
   const inTelegram = !!(tg && tg.initData);   // открыто ли окно из Telegram
+  const BOT_LINK = "https://t.me/MAxServise_Bot";
+  const isLocal = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);   // просмотр на компьютере разработчика
+
+  // ---------- вход через API: адрес API бот передаёт в ссылке (?api=https://…) ----------
+  const API = (() => {
+    const raw = new URLSearchParams(location.search).get("api") || "";
+    try { const u = new URL(raw); return u.protocol === "https:" ? u.origin : ""; } catch (e) { return ""; }
+  })();
+  const session = { token: null, user: null, expiresAt: 0 };
+
+  function showGate(title, text, linkText) {
+    $("gate-title").textContent = title;
+    $("gate-text").textContent = text;
+    $("gate-link").textContent = linkText;
+    $("gate-link").href = BOT_LINK;
+    ["home", "form"].forEach((id) => $(id).classList.add("hidden"));
+    $("gate").classList.remove("hidden");
+    if (tg) { tg.MainButton.hide(); tg.BackButton.hide(); }
+    $("fallback").style.display = "none";
+  }
+
+  // Сервер проверяет подпись initData; данным из initDataUnsafe здесь доверяем только для показа.
+  async function login() {
+    if (!API || !inTelegram) return false;
+    try {
+      const r = await fetch(API + "/api/auth/telegram", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ init_data: tg.initData }),
+      });
+      if (r.status === 401) {
+        showGate("Откройте приложение через бота MaxServis",
+          "Не получилось подтвердить, что окно открыто из Telegram. Закройте его и откройте снова кнопкой в боте.",
+          "Перейти к боту");
+        return false;
+      }
+      if (!r.ok) return false;
+      const data = await r.json();
+      session.token = data.token; session.user = data.user;
+      session.expiresAt = Date.now() + (data.expires_in - 60) * 1000;
+      return true;
+    } catch (e) {
+      return false;   // API недоступен (компьютер с туннелем выключен) — форма работает как раньше, через бота
+    }
+  }
+  window.MAX_SESSION = session;
   const MAX_FIELD = 300, MAX_LONG = 1000;
   const C = { sea: "#061518", turq: "#2EC4B6" };
   let catalog = null, current = null;
@@ -356,6 +414,13 @@
   }
 
   // ---------- старт ----------
+  if (!inTelegram && !isLocal) {
+    showGate("Откройте приложение в Telegram",
+      "Заявки принимает Максим Владимирович в Telegram. Откройте бота MaxServis и нажмите «📲 Быстрый заказ».",
+      "Открыть в Telegram");
+    return;
+  }
+  login();
   fetch("catalog.json", { cache: "no-store" })
     .then((r) => r.json())
     .then((data) => {
