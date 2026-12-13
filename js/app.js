@@ -359,8 +359,13 @@
     try {
       const result = await sendToApi();
       if (result.ok) { showDone(result.orderId); return; }
-      if (result.kind === "network" && fromKeyboard) {   // API недоступен — запасной путь через бота
+      if (result.kind === "network" && fromKeyboard) {   // API недоступен или не задан — заявка уходит через чат с ботом
         tg.sendData(JSON.stringify({ v: 1, c: current.key, f: values }));
+        return;
+      }
+      if (result.kind === "network" && !API) {
+        haptic("error");
+        showAlert("Отсюда заявку отправить не получится. Закройте окно и откройте форму кнопкой «📲 Быстрый заказ» под полем ввода в чате с ботом.", false);
         return;
       }
       haptic("error");
