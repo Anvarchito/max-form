@@ -8,7 +8,8 @@
   const BOT_LINK = CFG.BOT_LINK || "https://t.me/MAxServise_Bot";
   const BUILD = document.documentElement.dataset.build || "";
   const tg = window.Telegram && window.Telegram.WebApp;
-  const inTelegram = !!(tg && tg.initData);
+  // В Telegram ли окно: по платформе, а не по initData — у формы, открытой кнопкой под полем ввода, initData пустой
+  const inTelegram = !!(tg && tg.platform && tg.platform !== "unknown");
   const isLocal = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);   // отладка на компьютере
   // Окно открыто кнопкой под полем ввода (KeyboardButton): у такого запуска нет query_id.
   // Только в этом случае работает tg.sendData.
@@ -168,7 +169,7 @@
     finally { clearTimeout(timer); }
   }
   function login(force) {
-    if (!API || !inTelegram) return Promise.resolve(false);
+    if (!API || !inTelegram || !tg.initData) return Promise.resolve(false);
     if (!force && session.token && Date.now() < session.expiresAt) return Promise.resolve(true);
     if (loginPromise) return loginPromise;
     loginPromise = (async () => {
@@ -379,6 +380,7 @@
   async function sendToApi() {
     if (!API) return { ok: false, kind: "network" };
     if (!inTelegram) return { ok: false, kind: "invalid", message: "Отладка: окно открыто не из Telegram, заявка не отправляется." };
+    if (!tg.initData) return { ok: false, kind: "network" };   // открыто кнопкой под полем ввода — отправка через чат
     const body = JSON.stringify({ category: current.key, fields: values, client_id: clientId,
       name: contact.name || "", city: contact.city || "", phone: contact.phone || "" });
     await login();
